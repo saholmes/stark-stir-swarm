@@ -37,9 +37,9 @@ use crate::ml_dsa_norm_check::Z_BOUND;
 // L3 (γ_1 = 2¹⁹): Z_BOUND ≈ 524092 < 2²⁰, needs 20 bits.
 // L5 (γ_1 = 2¹⁹): Z_BOUND ≈ 524168 < 2²⁰, also 20 bits.
 #[cfg(feature = "mldsa-44")]
-const RANGE_BITS: usize = 17;
+pub const RANGE_BITS: usize = 17;
 #[cfg(any(feature = "mldsa-65", feature = "mldsa-87"))]
-const RANGE_BITS: usize = 20;
+pub const RANGE_BITS: usize = 20;
 
 #[inline] pub const fn col_c() -> usize { 0 }
 #[inline] pub const fn col_sign() -> usize { 1 }

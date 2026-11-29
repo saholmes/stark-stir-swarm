@@ -155,7 +155,7 @@ use rayon::prelude::*;
 const PARALLEL_MIN_ELEMS: usize = 1 << 12;
 
 #[inline]
-fn enable_parallel(len: usize) -> bool {
+pub(crate) fn enable_parallel(len: usize) -> bool {
     #[cfg(feature = "parallel")]
     {
         len >= PARALLEL_MIN_ELEMS && rayon::current_num_threads() > 1
@@ -322,7 +322,7 @@ impl ProximityGapBound {
 // ═══════════════════════════════════════════════════════════════════
 
 /// Exact polynomial division of `dividend` by Z_H(X) = X^m − 1.
-fn poly_div_zh(dividend: &[F], m: usize) -> Vec<F> {
+pub(crate) fn poly_div_zh(dividend: &[F], m: usize) -> Vec<F> {
     let n = dividend.len();
     if n <= m {
         #[cfg(debug_assertions)]
@@ -2126,6 +2126,8 @@ pub fn deep_ali_merge_evals_blinded(
     domain.fft(&padded)
 }
 
+pub mod fri_sound;
+pub mod sound;
 pub mod fri;
 pub mod streaming;
 pub mod deep_tower;
@@ -2145,6 +2147,7 @@ pub mod ed25519_scalar;
 pub mod ed25519_scalar_air;
 pub mod ed25519_scalar_mult_air;
 pub mod ed25519_verify;
+pub mod ed25519_sound;
 pub mod ed25519_verify_air;
 pub mod ed25519_verify_stranded_gway;
 pub mod ed25519_air;
@@ -2154,6 +2157,8 @@ pub mod ed25519_air;
 // PoK for the income gate.
 pub mod rsa2048;
 pub mod rsa2048_field_air;
+pub mod rsa2048_sound;
+pub mod ecdsa_p256_sound;
 pub mod rsa2048_exp_air;
 pub mod rsa2048_stacked_air;
 
@@ -2201,6 +2206,13 @@ pub mod ml_dsa_verify_air;
 pub mod ml_dsa_verify_air_v15;
 pub mod ml_dsa_ntt_chained_air;
 pub mod ml_dsa_verify_air_v17;
+pub mod ml_dsa_coeff_sound;
+pub mod ml_dsa_ntt_sound;
+pub mod ml_dsa_v17_sound;
+pub mod ml_dsa_keccak_sound;
+pub mod ml_dsa_transcript_sound;
+pub mod ml_dsa_reshape_sound;
+pub mod ml_dsa_composite_sound;
 pub mod ml_dsa_v17_stranded;
 pub mod ml_dsa_codec;
 pub mod keccak_f1600;

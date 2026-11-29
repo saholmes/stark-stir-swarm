@@ -235,7 +235,7 @@ pub fn ecdsa_verify_multirow_constraints(layout: &EcdsaVerifyMultirowLayout) -> 
 }
 
 #[inline]
-fn read_fe_row(trace: &[Vec<F>], base: usize, row: usize) -> FieldElement {
+pub(crate) fn read_fe_row(trace: &[Vec<F>], base: usize, row: usize) -> FieldElement {
     let mut limbs = [0i64; NUM_LIMBS];
     for i in 0..NUM_LIMBS {
         let bi = trace[base + i][row].into_bigint();

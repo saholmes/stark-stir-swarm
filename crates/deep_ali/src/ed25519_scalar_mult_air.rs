@@ -171,7 +171,7 @@ pub fn fill_scalar_mult_trace(
     acc
 }
 
-fn canonicalised(fe: &FieldElement) -> FieldElement {
+pub(crate) fn canonicalised(fe: &FieldElement) -> FieldElement {
     let mut x = *fe;
     x.freeze();
     x

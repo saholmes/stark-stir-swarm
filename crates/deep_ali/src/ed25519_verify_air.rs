@@ -4967,6 +4967,155 @@ pub fn eval_verify_air_v16_per_row(
 mod tests {
     use super::*;
 
+    #[test]
+    #[ignore]
+    fn ed25519_sound_measure() {
+        use crate::ed25519_sound::{eval_verify_g, verify_groups, EdConsts};
+        use crate::sha512_air::{Sha512Consts, K as SHA_K, limbs as sha_limbs, ROWS_PER_BLOCK, NUM_ROUNDS};
+        use crate::sound::Ext;
+        use crate::sound::bound::{prove_bound, serialize_bound, verify_bound, BoundAir};
+        use std::time::Instant;
+        // Degenerate but fully-valid signature: R = A = identity, s = 0 ⇒ verdict passes.
+        let id = EdwardsPoint::identity().compress();
+        let (r, a) = (id, id);
+        let message = build_verify_sha512_input(&r, &a, b"sound-measure");
+        let s_bits = vec![false; 8];
+        let k_bits = k_bits_from_canonical_for_test(&message, 8);
+        let (base, layout, _) = fill_verify_air_v16(&message, &r, &a, &s_bits, &k_bits)
+            .expect("degenerate-identity trace");
+        let (width, height) = (layout.width, layout.height);
+        assert!(height.is_power_of_two(), "height {} not power of two", height);
+
+        // honest-accept check on the full v16 constraints first (incl. verdict)
+        for row in 0..height - 1 {
+            let cur: Vec<F> = (0..width).map(|c| base[c][row]).collect();
+            let nxt: Vec<F> = (0..width).map(|c| base[c][row + 1]).collect();
+            let cons = eval_verify_air_v16_per_row(&cur, &nxt, row, &layout);
+            assert!(cons.iter().all(|v| v.is_zero()), "base v16 nonzero at row {row} (verdict should pass)");
+        }
+
+        // append K public columns
+        let mut trace = base;
+        let (klo_off, khi_off) = (width, width + 1);
+        let mut klo = vec![F::zero(); height]; let mut khi = vec![F::zero(); height];
+        for row in 0..height { let br = row % ROWS_PER_BLOCK;
+            if br < NUM_ROUNDS { let (lo, hi) = sha_limbs(SHA_K[br]); klo[row] = F::from(lo as u64); khi[row] = F::from(hi as u64); } }
+        trace.push(klo.clone()); trace.push(khi.clone());
+
+        let (ecf, ece) = (EdConsts::<F>::new(), EdConsts::<Ext>::new());
+        let (scf, sce) = (Sha512Consts::<F>::new(), Sha512Consts::<Ext>::new());
+        let eval_f = |c: &[F], n: &[F]| eval_verify_g(c, n, &layout, &ecf, &scf, klo_off, khi_off);
+        let eval_e = |c: &[Ext], n: &[Ext]| eval_verify_g(c, n, &layout, &ece, &sce, klo_off, khi_off);
+        let groups = verify_groups(&layout, height);
+        let nxt_cols: Vec<usize> = (0..width).collect();
+
+        // L1/L3/L5 sweep: SOUND_QUERIES (55/81/108), SOUND_MASK_DEG (128/192/256).
+        let envu = |k: &str, d: usize| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
+        let queries = envu("SOUND_QUERIES", 55);
+        let mask_deg = envu("SOUND_MASK_DEG", 128);
+        let mut blowup = 16usize;
+        let mut deg_bound = (2 * (height + mask_deg)).next_power_of_two();
+        while 4 * deg_bound > height * blowup { blowup *= 2; }
+        let n0 = height * blowup;
+        let _ = n0;
+        let air = BoundAir {
+            n_trace: height, blowup, width: width + 2, secret_cols: width, nxt_cols: &nxt_cols,
+            groups: &groups, deg_bound, queries, mask_deg, coset: <F as ark_ff::FftField>::GENERATOR,
+        };
+        eprintln!("ED25519 sound AIR: width={}, height={height}, blowup={blowup}, r={queries}, deg_bound={deg_bound}, constraints={}",
+                  width + 2, groups.iter().map(|g| g.0).sum::<usize>());
+        let ph = [9u8; 32]; let seed = [8u8; 32]; let ds = b"ed25519-sound";
+        let t = Instant::now();
+        let proof = prove_bound(&air, &trace, ph, ds, &seed, &eval_f, &eval_e);
+        let prove_s = t.elapsed().as_secs_f64();
+        let bytes = serialize_bound(&proof);
+        let t = Instant::now();
+        let ok = verify_bound(&air, &proof, ph, ds, &[klo, khi], &eval_e).is_ok();
+        let verify_s = t.elapsed().as_secs_f64();
+        eprintln!("HONEST: verify={ok} proof={:.3} MiB prove={prove_s:.1}s verify={verify_s:.2}s",
+                  bytes.len() as f64 / 1048576.0);
+        assert!(ok, "honest ed25519 sound proof must verify");
+
+        let mut bad = trace.clone();
+        bad[layout.decomp.x_limbs][layout.decompress_R_row] = bad[layout.decomp.x_limbs][layout.decompress_R_row] + F::one();
+        let bp = prove_bound(&air, &bad, ph, ds, &seed, &eval_f, &eval_e);
+        let bad_ok = verify_bound(&air, &bp, ph, ds, &[vec![F::zero();height], vec![F::zero();height]], &eval_e).is_ok();
+        // note: bad public cols differ, but the tamper itself must already fail
+        let bad_ok2 = verify_bound(&air, &bp, ph, ds, &{let mut klo2=vec![F::zero();height];let mut khi2=vec![F::zero();height];
+            for row in 0..height{let br=row%ROWS_PER_BLOCK; if br<NUM_ROUNDS{let(lo,hi)=sha_limbs(SHA_K[br]);klo2[row]=F::from(lo as u64);khi2[row]=F::from(hi as u64);}} vec![klo2,khi2]}, &eval_e).is_ok();
+        eprintln!("TAMPERED (R x-limb): verify={bad_ok2}");
+        assert!(!bad_ok2, "tampered ed25519 trace must reject");
+        let _ = bad_ok;
+    }
+
+    #[test]
+    fn verify_sound_groups_complete() {
+        use ark_ff::Zero;
+        use crate::ed25519_sound::{eval_verify_g, verify_groups, EdConsts};
+        use crate::sha512_air::{Sha512Consts, K as SHA_K, limbs as sha_limbs, ROWS_PER_BLOCK, NUM_ROUNDS};
+        let (r, a) = rfc8032_test1_r_a();
+        let zeros = vec![false; 8];
+        let sha_input = build_verify_sha512_input(&r, &a, b"abc");
+        let k_bits = k_bits_from_canonical_for_test(&sha_input, 8);
+        let (base_trace, layout, _k) =
+            fill_verify_air_v16(&sha_input, &r, &a, &zeros, &k_bits).expect("trace");
+        let height = layout.height;
+        let width = layout.width;
+        // append two K public columns at the end
+        let mut trace = base_trace.clone();
+        let (k_lo_off, k_hi_off) = (width, width + 1);
+        let mut klo = vec![F::zero(); height];
+        let mut khi = vec![F::zero(); height];
+        for row in 0..height {
+            let br = row % ROWS_PER_BLOCK;
+            if br < NUM_ROUNDS {
+                let (lo, hi) = sha_limbs(SHA_K[br]);
+                klo[row] = F::from(lo as u64); khi[row] = F::from(hi as u64);
+            }
+        }
+        trace.push(klo); trace.push(khi);
+        let wsound = width + 2;
+
+        let ec = EdConsts::<F>::new();
+        let sc = Sha512Consts::<F>::new();
+        let groups = verify_groups(&layout, height);
+        let total: usize = groups.iter().map(|g| g.0).sum();
+        let probe = eval_verify_g(
+            &(0..wsound).map(|c| trace[c][0]).collect::<Vec<_>>(),
+            &(0..wsound).map(|c| trace[c][1]).collect::<Vec<_>>(),
+            &layout, &ec, &sc, k_lo_off, k_hi_off);
+        assert_eq!(probe.len(), total, "group total {} != evaluator len {}", total, probe.len());
+
+        // verdict group index = 29 (0-based); skip its trailing 3*NUM_LIMBS residual-zeros
+        let verdict_gi = 29usize;
+        let verdict_skip = 3 * crate::ed25519_field::NUM_LIMBS;
+        let mut off = 0usize;
+        for (gi, (cnt, rows)) in groups.iter().enumerate() {
+            let check_to = if gi == verdict_gi { cnt - verdict_skip } else { *cnt };
+            for &row in rows {
+                let cur: Vec<F> = (0..wsound).map(|c| trace[c][row]).collect();
+                let nr = if row + 1 < height { row + 1 } else { 0 };
+                let nxt: Vec<F> = (0..wsound).map(|c| trace[c][nr]).collect();
+                let cons = eval_verify_g(&cur, &nxt, &layout, &ec, &sc, k_lo_off, k_hi_off);
+                for j in 0..check_to {
+                    assert!(cons[off + j].is_zero(),
+                        "group {gi} cons {j} nonzero at row {row}: {:?}", cons[off + j]);
+                }
+            }
+            off += cnt;
+        }
+
+        // soundness spot-check: tamper a decompress-R witness cell
+        let mut bad = trace.clone();
+        bad[layout.decomp.x_limbs][layout.decompress_R_row] =
+            bad[layout.decomp.x_limbs][layout.decompress_R_row] + F::one();
+        let row = layout.decompress_R_row;
+        let cur: Vec<F> = (0..wsound).map(|c| bad[c][row]).collect();
+        let nxt: Vec<F> = (0..wsound).map(|c| bad[c][row + 1]).collect();
+        let cons = eval_verify_g(&cur, &nxt, &layout, &ec, &sc, k_lo_off, k_hi_off);
+        assert!(cons.iter().any(|v| !v.is_zero()), "tampered R cell gave no nonzero constraint");
+    }
+
     fn assert_trace_satisfies(message: &[u8]) {
         let (trace, layout, k_canon) = fill_verify_air_v0(message);
 

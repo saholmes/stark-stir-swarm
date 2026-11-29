@@ -844,7 +844,7 @@ pub struct MulGadgetLayout {
 /// For a target limb `k`, return the list of `(i, j, factor)` triples
 /// such that limb `k` receives `factor · a[i] · b[j]` after schoolbook
 /// + 19-fold folding.
-fn mul_partial_products_for_limb(k: usize) -> Vec<(usize, usize, i64)> {
+pub(crate) fn mul_partial_products_for_limb(k: usize) -> Vec<(usize, usize, i64)> {
     let mut out = Vec::new();
     for i in 0..NUM_LIMBS {
         for j in 0..NUM_LIMBS {
@@ -1075,7 +1075,7 @@ pub fn eval_mul_gadget(cur: &[F], layout: &MulGadgetLayout) -> Vec<F> {
 
 /// Limb-form encoding of p = 2^255 − 19, used by gadgets that subtract
 /// or compare against p.  Computed from the limb-width table.
-fn p_limbs() -> [i64; NUM_LIMBS] {
+pub(crate) fn p_limbs() -> [i64; NUM_LIMBS] {
     [
         (1i64 << 26) - 19,
         (1i64 << 25) - 1,

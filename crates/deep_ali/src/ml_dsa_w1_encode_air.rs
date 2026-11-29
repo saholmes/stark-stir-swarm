@@ -30,7 +30,7 @@ use ark_goldilocks::Goldilocks as F;
 
 use crate::ml_dsa_decompose::NUM_R1_VALUES;
 
-const W1_BITS: usize = 7;
+pub const W1_BITS: usize = 7;
 
 #[inline] pub const fn col_r1() -> usize { 0 }
 #[inline] pub const fn col_bit(i: usize) -> usize { 1 + i }

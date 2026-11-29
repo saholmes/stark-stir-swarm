@@ -1308,10 +1308,240 @@ fn field_to_u64(x: F) -> u64 {
 //  Tests — cross-check native impl against `sha2::Sha512`.
 // ═══════════════════════════════════════════════════════════════════
 
+
+// ═══════════════════════════════════════════════════════════════════
+//  Field-generic, UNGATED SHA-512 constraints for the sound DEEP-ALI
+//  prover.  The single row-dependent VALUE (round constant K[block_row])
+//  is read from two appended PUBLIC columns (OFF_K_LO/OFF_K_HI); all
+//  gating moves to `sha512_groups`.  Validated for completeness against
+//  an honest trace (see tests::sha512_sound_complete).
+// ═══════════════════════════════════════════════════════════════════
+use core::ops::{Add as _Add, Mul as _Mul, Sub as _Sub};
+
+/// Two public round-constant columns, appended after the base WIDTH.
+pub const OFF_K_LO: usize = WIDTH;
+pub const OFF_K_HI: usize = WIDTH + 1;
+pub const WIDTH_SOUND: usize = WIDTH + 2;
+
+pub trait ShaAlg: Copy + _Add<Output = Self> + _Sub<Output = Self> + _Mul<Output = Self> {
+    fn embed(x: F) -> Self;
+}
+impl ShaAlg for F { fn embed(x: F) -> Self { x } }
+impl ShaAlg for crate::sound::Ext {
+    fn embed(x: F) -> Self { <crate::sound::Ext as crate::tower_field::TowerField>::from_fp(x) }
+}
+
+pub struct Sha512Consts<A> {
+    zero: A, one: A, two: A,
+    pow2: Vec<A>,   // 2^0 .. 2^33
+    pow2_32: A,
+    inv32: A,
+}
+impl<A: ShaAlg> Sha512Consts<A> {
+    pub fn new() -> Self {
+        let inv = F::from(1u64 << 32).inverse().expect("2^32 invertible");
+        Sha512Consts {
+            zero: A::embed(F::ZERO), one: A::embed(F::ONE), two: A::embed(F::from(2u64)),
+            pow2: (0..34u32).map(|i| A::embed(F::from(1u64 << i))).collect(),
+            pow2_32: A::embed(F::from(1u64 << 32)),
+            inv32: A::embed(inv),
+        }
+    }
+}
+#[inline] fn xorg<A: ShaAlg>(x: A, y: A, c: &Sha512Consts<A>) -> A { x + y - c.two * x * y }
+
+/// Ungated, field-generic SHA-512 per-row constraints, in group order:
+/// [ALWAYS1 | COMPRESSION | H-FINAL | H-HOLD | W-WINDOW(ALWAYS2) | SCHEDULE].
+pub fn eval_sha512_g<A: ShaAlg>(cur: &[A], nxt: &[A], k_lo_off: usize, k_hi_off: usize, c: &Sha512Consts<A>) -> Vec<A> {
+    let mut out: Vec<A> = Vec::new();
+    let pl = |off: usize, cc: &[A]| -> A { let mut s = c.zero; for i in 0..32 { s = s + c.pow2[i] * cc[off + i]; } s };
+    let ph = |off: usize, cc: &[A]| -> A { let mut s = c.zero; for i in 0..32 { s = s + c.pow2[i] * cc[off + 32 + i]; } s };
+
+    // ── ALWAYS1 ──
+    for off in [OFF_BIT_A, OFF_BIT_B, OFF_BIT_C, OFF_BIT_E, OFF_BIT_F, OFF_BIT_G, OFF_BIT_WW14, OFF_BIT_WW1] {
+        for i in 0..64 { let b = cur[off + i]; out.push(b * (c.one - b)); }
+    }
+    out.push(cur[A_a_LO] - pl(OFF_BIT_A, cur)); out.push(cur[A_a_HI] - ph(OFF_BIT_A, cur));
+    out.push(cur[A_b_LO] - pl(OFF_BIT_B, cur)); out.push(cur[A_b_HI] - ph(OFF_BIT_B, cur));
+    out.push(cur[A_c_LO] - pl(OFF_BIT_C, cur)); out.push(cur[A_c_HI] - ph(OFF_BIT_C, cur));
+    out.push(cur[A_e_LO] - pl(OFF_BIT_E, cur)); out.push(cur[A_e_HI] - ph(OFF_BIT_E, cur));
+    out.push(cur[A_f_LO] - pl(OFF_BIT_F, cur)); out.push(cur[A_f_HI] - ph(OFF_BIT_F, cur));
+    out.push(cur[A_g_LO] - pl(OFF_BIT_G, cur)); out.push(cur[A_g_HI] - ph(OFF_BIT_G, cur));
+    out.push(cur[OFF_WW0_LO + 28] - pl(OFF_BIT_WW14, cur)); out.push(cur[OFF_WW0_LO + 29] - ph(OFF_BIT_WW14, cur));
+    out.push(cur[OFF_WW0_LO + 2]  - pl(OFF_BIT_WW1, cur));  out.push(cur[OFF_WW0_LO + 3]  - ph(OFF_BIT_WW1, cur));
+    // Σ0(a)
+    for i in 0..64 { out.push(cur[OFF_S0_T + i] - xorg(cur[OFF_BIT_A + ((i+28)%64)], cur[OFF_BIT_A + ((i+34)%64)], c)); }
+    for i in 0..64 { out.push(cur[OFF_S0_BIT + i] - xorg(cur[OFF_S0_T + i], cur[OFF_BIT_A + ((i+39)%64)], c)); }
+    out.push(cur[OFF_S0_LO] - pl(OFF_S0_BIT, cur)); out.push(cur[OFF_S0_HI] - ph(OFF_S0_BIT, cur));
+    // Σ1(e)
+    for i in 0..64 { out.push(cur[OFF_S1_T + i] - xorg(cur[OFF_BIT_E + ((i+14)%64)], cur[OFF_BIT_E + ((i+18)%64)], c)); }
+    for i in 0..64 { out.push(cur[OFF_S1_BIT + i] - xorg(cur[OFF_S1_T + i], cur[OFF_BIT_E + ((i+41)%64)], c)); }
+    out.push(cur[OFF_S1_LO] - pl(OFF_S1_BIT, cur)); out.push(cur[OFF_S1_HI] - ph(OFF_S1_BIT, cur));
+    // σ0(W_win[1])
+    for i in 0..64 { out.push(cur[OFF_SS0_T + i] - xorg(cur[OFF_BIT_WW1 + ((i+1)%64)], cur[OFF_BIT_WW1 + ((i+8)%64)], c)); }
+    for i in 0..64 { let r = if i+7 < 64 { cur[OFF_BIT_WW1 + (i+7)] } else { c.zero }; out.push(cur[OFF_SS0_BIT + i] - xorg(cur[OFF_SS0_T + i], r, c)); }
+    out.push(cur[OFF_SS0_LO] - pl(OFF_SS0_BIT, cur)); out.push(cur[OFF_SS0_HI] - ph(OFF_SS0_BIT, cur));
+    // σ1(W_win[14])
+    for i in 0..64 { out.push(cur[OFF_SS1_T + i] - xorg(cur[OFF_BIT_WW14 + ((i+19)%64)], cur[OFF_BIT_WW14 + ((i+61)%64)], c)); }
+    for i in 0..64 { let r = if i+6 < 64 { cur[OFF_BIT_WW14 + (i+6)] } else { c.zero }; out.push(cur[OFF_SS1_BIT + i] - xorg(cur[OFF_SS1_T + i], r, c)); }
+    out.push(cur[OFF_SS1_LO] - pl(OFF_SS1_BIT, cur)); out.push(cur[OFF_SS1_HI] - ph(OFF_SS1_BIT, cur));
+    // Ch(e,f,g)
+    for i in 0..64 { let ei=cur[OFF_BIT_E+i]; let fi=cur[OFF_BIT_F+i]; let gi=cur[OFF_BIT_G+i]; out.push(cur[OFF_CH_BIT+i] - (ei*fi + gi - ei*gi)); }
+    out.push(cur[OFF_CH_LO] - pl(OFF_CH_BIT, cur)); out.push(cur[OFF_CH_HI] - ph(OFF_CH_BIT, cur));
+    // Maj(a,b,c)
+    for i in 0..64 { let ai=cur[OFF_BIT_A+i]; let bi=cur[OFF_BIT_B+i]; let ci=cur[OFF_BIT_C+i];
+        out.push(cur[OFF_MAJ_AB+i] - ai*bi); out.push(cur[OFF_MAJ_AC+i] - ai*ci); out.push(cur[OFF_MAJ_BC+i] - bi*ci); }
+    for i in 0..64 { out.push(cur[OFF_MAJ_U+i] - xorg(cur[OFF_MAJ_AB+i], cur[OFF_MAJ_AC+i], c)); }
+    for i in 0..64 { out.push(cur[OFF_MAJ_BIT+i] - xorg(cur[OFF_MAJ_U+i], cur[OFF_MAJ_BC+i], c)); }
+    out.push(cur[OFF_MAJ_LO] - pl(OFF_MAJ_BIT, cur)); out.push(cur[OFF_MAJ_HI] - ph(OFF_MAJ_BIT, cur));
+    // T1/T2 — K read from PUBLIC columns
+    let k_lo_f = cur[k_lo_off]; let k_hi_f = cur[k_hi_off];
+    { let t1_lo_sum = cur[A_h_LO] + cur[OFF_S1_LO] + cur[OFF_CH_LO] + k_lo_f + cur[OFF_W_LO];
+      out.push(cur[OFF_T1_LO_LO] + c.pow2_32 * cur[OFF_T1_LO_CW] - t1_lo_sum); }
+    for off in [OFF_T1_LO_C0, OFF_T1_LO_C1, OFF_T1_LO_C2] { let b = cur[off]; out.push(b * (c.one - b)); }
+    out.push(cur[OFF_T1_LO_CW] - cur[OFF_T1_LO_C0] - c.two * cur[OFF_T1_LO_C1] - c.pow2[2] * cur[OFF_T1_LO_C2]);
+    { let t1_hi_sum = cur[A_h_HI] + cur[OFF_S1_HI] + cur[OFF_CH_HI] + k_hi_f + cur[OFF_W_HI] + cur[OFF_T1_LO_CW];
+      out.push(cur[OFF_T1_HI_LO] + c.pow2_32 * cur[OFF_T1_HI_CW] - t1_hi_sum); }
+    for off in [OFF_T1_HI_C0, OFF_T1_HI_C1, OFF_T1_HI_C2] { let b = cur[off]; out.push(b * (c.one - b)); }
+    out.push(cur[OFF_T1_HI_CW] - cur[OFF_T1_HI_C0] - c.two * cur[OFF_T1_HI_C1] - c.pow2[2] * cur[OFF_T1_HI_C2]);
+    { let t2_lo_sum = cur[OFF_S0_LO] + cur[OFF_MAJ_LO]; out.push(cur[OFF_T2_LO_LO] + c.pow2_32 * cur[OFF_T2_LO_CW] - t2_lo_sum); }
+    { let b = cur[OFF_T2_LO_C0]; out.push(b * (c.one - b)); }
+    out.push(cur[OFF_T2_LO_CW] - cur[OFF_T2_LO_C0]);
+    { let t2_hi_sum = cur[OFF_S0_HI] + cur[OFF_MAJ_HI] + cur[OFF_T2_LO_CW]; out.push(cur[OFF_T2_HI_LO] + c.pow2_32 * cur[OFF_T2_HI_CW] - t2_hi_sum); }
+    { let b = cur[OFF_T2_HI_C0]; out.push(b * (c.one - b)); }
+    out.push(cur[OFF_T2_HI_CW] - cur[OFF_T2_HI_C0]);
+
+    // ── COMPRESSION (register shifts 12 + new_a/e 8 = 20), ungated ──
+    out.push(nxt[A_b_LO] - cur[A_a_LO]); out.push(nxt[A_b_HI] - cur[A_a_HI]);
+    out.push(nxt[A_c_LO] - cur[A_b_LO]); out.push(nxt[A_c_HI] - cur[A_b_HI]);
+    out.push(nxt[A_d_LO] - cur[A_c_LO]); out.push(nxt[A_d_HI] - cur[A_c_HI]);
+    out.push(nxt[A_f_LO] - cur[A_e_LO]); out.push(nxt[A_f_HI] - cur[A_e_HI]);
+    out.push(nxt[A_g_LO] - cur[A_f_LO]); out.push(nxt[A_g_HI] - cur[A_f_HI]);
+    out.push(nxt[A_h_LO] - cur[A_g_LO]); out.push(nxt[A_h_HI] - cur[A_g_HI]);
+    out.push(nxt[A_a_LO] + c.pow2_32 * cur[OFF_NA_LO_C] - cur[OFF_T1_LO_LO] - cur[OFF_T2_LO_LO]);
+    { let b = cur[OFF_NA_LO_C]; out.push(b * (c.one - b)); }
+    out.push(nxt[A_a_HI] + c.pow2_32 * cur[OFF_NA_HI_C] - cur[OFF_T1_HI_LO] - cur[OFF_T2_HI_LO] - cur[OFF_NA_LO_C]);
+    { let b = cur[OFF_NA_HI_C]; out.push(b * (c.one - b)); }
+    out.push(nxt[A_e_LO] + c.pow2_32 * cur[OFF_NE_LO_C] - cur[A_d_LO] - cur[OFF_T1_LO_LO]);
+    { let b = cur[OFF_NE_LO_C]; out.push(b * (c.one - b)); }
+    out.push(nxt[A_e_HI] + c.pow2_32 * cur[OFF_NE_HI_C] - cur[A_d_HI] - cur[OFF_T1_HI_LO] - cur[OFF_NE_LO_C]);
+    { let b = cur[OFF_NE_HI_C]; out.push(b * (c.one - b)); }
+
+    // ── H-FINAL (16): finalisation-row H update ──
+    for k in 0..8 {
+        let h_lo = cur[OFF_H0_LO + 2*k]; let h_hi = cur[OFF_H0_LO + 2*k + 1];
+        let a_lo = cur[A_a_LO + 2*k]; let a_hi = cur[A_a_LO + 2*k + 1];
+        let nxt_h_lo = nxt[OFF_H0_LO + 2*k]; let nxt_h_hi = nxt[OFF_H0_LO + 2*k + 1];
+        let delta_lo = h_lo + a_lo - nxt_h_lo;
+        let carry_lo = delta_lo * c.inv32;
+        let delta_hi = h_hi + a_hi + carry_lo - nxt_h_hi;
+        out.push(delta_lo * (delta_lo - c.pow2_32));
+        out.push(delta_hi * (delta_hi - c.pow2_32));
+    }
+    // ── H-HOLD (16): non-finalisation hold ──
+    for k in 0..8 {
+        out.push(nxt[OFF_H0_LO + 2*k    ] - cur[OFF_H0_LO + 2*k    ]);
+        out.push(nxt[OFF_H0_LO + 2*k + 1] - cur[OFF_H0_LO + 2*k + 1]);
+    }
+
+    // ── W-WINDOW (30), ALWAYS2 (reads nxt → excludes wrap row) ──
+    for k in 0..14 {
+        out.push(nxt[OFF_WW0_LO + 2*k    ] - cur[OFF_WW0_LO + 2*(k+1)    ]);
+        out.push(nxt[OFF_WW0_LO + 2*k + 1] - cur[OFF_WW0_LO + 2*(k+1) + 1]);
+    }
+    out.push(nxt[OFF_WW0_LO + 28] - cur[OFF_W_LO]);
+    out.push(nxt[OFF_WW0_LO + 29] - cur[OFF_W_HI]);
+
+    // ── SCHEDULE (8) ──
+    { let sum_lo = cur[OFF_WW0_LO + 0] + cur[OFF_SS0_LO] + cur[OFF_WW0_LO + 18] + cur[OFF_SS1_LO];
+      out.push(nxt[OFF_W_LO] + c.pow2_32 * cur[OFF_WS_LO_CW] - sum_lo); }
+    { let c0=cur[OFF_WS_LO_C0]; let c1=cur[OFF_WS_LO_C1]; out.push(c0*(c.one-c0)); out.push(c1*(c.one-c1));
+      out.push(cur[OFF_WS_LO_CW] - c0 - c.two * c1); }
+    { let sum_hi = cur[OFF_WW0_LO + 1] + cur[OFF_SS0_HI] + cur[OFF_WW0_LO + 19] + cur[OFF_SS1_HI] + cur[OFF_WS_LO_CW];
+      out.push(nxt[OFF_W_HI] + c.pow2_32 * cur[OFF_WS_HI_CW] - sum_hi); }
+    { let c0=cur[OFF_WS_HI_C0]; let c1=cur[OFF_WS_HI_C1]; out.push(c0*(c.one-c0)); out.push(c1*(c.one-c1));
+      out.push(cur[OFF_WS_HI_CW] - c0 - c.two * c1); }
+
+    out
+}
+
+/// Group sizes and row-sets for the sound SHA-512 AIR over `n_trace` rows / `n_blocks` blocks.
+pub fn sha512_groups(n_trace: usize, n_blocks: usize) -> Vec<(usize, Vec<usize>)> {
+    let active = |r: usize| (r / ROWS_PER_BLOCK) < n_blocks;
+    let all: Vec<usize> = (0..n_trace).collect();
+    let no_wrap: Vec<usize> = (0..n_trace.saturating_sub(1)).collect();
+    let compression: Vec<usize> = (0..n_trace.saturating_sub(1)).filter(|&r| active(r) && (r % ROWS_PER_BLOCK) < NUM_ROUNDS).collect();
+    let finalisation: Vec<usize> = (0..n_trace).filter(|&r| active(r) && (r % ROWS_PER_BLOCK) == NUM_ROUNDS).collect();
+    let hold: Vec<usize> = (0..n_trace.saturating_sub(1)).filter(|&r| !(active(r) && (r % ROWS_PER_BLOCK) == NUM_ROUNDS)).collect();
+    let schedule: Vec<usize> = (0..n_trace).filter(|&r| active(r) && (15..=78).contains(&(r % ROWS_PER_BLOCK))).collect();
+    vec![
+        (1452, all.clone()),      // ALWAYS1
+        (20, compression),        // COMPRESSION
+        (16, finalisation),       // H-FINAL
+        (16, hold),               // H-HOLD
+        (30, no_wrap),            // W-WINDOW (ALWAYS2)
+        (8, schedule),            // SCHEDULE
+    ]
+}
 #[cfg(test)]
 mod tests {
     use super::*;
     use sha2::{Digest, Sha512};
+
+    #[test]
+    fn sha512_sound_complete() {
+        use ark_ff::Zero;
+        // honest single-block trace
+        let block = [0x61u8; BLOCK_BYTES];
+        let base = build_sha512_trace(&block);
+        let n_trace = base[0].len();
+        assert_eq!(base.len(), WIDTH);
+        // append K_LO/K_HI public columns: K[block_row] limbs on compression rows, else 0
+        let mut trace = base.clone();
+        let mut klo = vec![F::zero(); n_trace];
+        let mut khi = vec![F::zero(); n_trace];
+        for r in 0..n_trace {
+            let br = r % ROWS_PER_BLOCK;
+            if br < NUM_ROUNDS {
+                let (lo, hi) = limbs(K[br]);
+                klo[r] = F::from(lo as u64); khi[r] = F::from(hi as u64);
+            }
+        }
+        trace.push(klo); trace.push(khi);
+        assert_eq!(trace.len(), WIDTH_SOUND);
+
+        let c = Sha512Consts::<F>::new();
+        let groups = sha512_groups(n_trace, 1);
+        // sanity: total constraint count matches evaluator output length
+        let total: usize = groups.iter().map(|g| g.0).sum();
+        let probe = eval_sha512_g(&(0..WIDTH_SOUND).map(|cc| trace[cc][0]).collect::<Vec<_>>(),
+                                  &(0..WIDTH_SOUND).map(|cc| trace[cc][1]).collect::<Vec<_>>(), OFF_K_LO, OFF_K_HI, &c);
+        assert_eq!(probe.len(), total, "group total {} != evaluator len {}", total, probe.len());
+
+        // completeness: each group's constraints vanish on its row-set
+        let mut off = 0usize;
+        for (gi, (cnt, rows)) in groups.iter().enumerate() {
+            for &r in rows {
+                let cur: Vec<F> = (0..WIDTH_SOUND).map(|cc| trace[cc][r]).collect();
+                let nr = if r + 1 < n_trace { r + 1 } else { 0 };
+                let nxt: Vec<F> = (0..WIDTH_SOUND).map(|cc| trace[cc][nr]).collect();
+                let cons = eval_sha512_g(&cur, &nxt, OFF_K_LO, OFF_K_HI, &c);
+                for j in 0..*cnt {
+                    assert!(cons[off + j].is_zero(),
+                        "group {gi} constraint {j} nonzero at row {r}: {:?}", cons[off + j]);
+                }
+            }
+            off += cnt;
+        }
+
+        // soundness spot-check: tamper one working-state bit at a compression row
+        let mut bad = trace.clone();
+        bad[OFF_BIT_A][5] = bad[OFF_BIT_A][5] + F::from(1u64);
+        let cur: Vec<F> = (0..WIDTH_SOUND).map(|cc| bad[cc][5]).collect();
+        let nxt: Vec<F> = (0..WIDTH_SOUND).map(|cc| bad[cc][6]).collect();
+        let cons = eval_sha512_g(&cur, &nxt, OFF_K_LO, OFF_K_HI, &c);
+        assert!(cons.iter().any(|v| !v.is_zero()), "tampered bit produced no nonzero constraint");
+    }
 
     fn ref_sha512(msg: &[u8]) -> [u8; 64] {
         let mut h = Sha512::new();

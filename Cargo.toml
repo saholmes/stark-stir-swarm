@@ -66,3 +66,11 @@ anyhow               = "1"
 thiserror            = "1"
 tracing              = "0.1"
 tracing-subscriber   = { version = "0.3", features = ["env-filter"] }
+
+# Measurement profile: optimized prover for thesis Table 5.4 timings.
+# opt-level 3 (release default) + thin LTO (cross-crate inlining of the
+# field/Merkle hot path) + codegen-units=1 (no optimization fragmentation).
+# Pair with RUSTFLAGS="-C target-cpu=native" for NEON/GFNI SIMD.
+[profile.release]
+lto = "thin"
+codegen-units = 1
