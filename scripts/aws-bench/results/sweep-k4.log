@@ -1,0 +1,495 @@
+[sound-all] building L1 test binary (features: sha3-256,mldsa-44,parallel, target: /tmp/target-L1)...
+[sound-all] L1 binary (sha3-256): /tmp/target-L1/release/deps/deep_ali-162688ca7cbe6371
+
+=== [sound-all] rsa L1 : r=55 mask_deg=128 ===
+
+running 1 test
+RSA-2048 sound AIR [L1]: width=11041 n_trace=32 blowup=64 r=55 deg_bound=512 cons=11280
+HONEST: verify=true proof=5.806 MiB prove=1.19s verify=0.126s
+[FAIL][stir-ext][STIR OOD FOLD] ell=4
+  fold_at_ood=QuadExt(CubeExt(BigInt([17199608397563678116, 0]), BigInt([12192959424812817102, 0]), BigInt([3529434658011111471, 0])), CubeExt(BigInt([14673241252133944550, 0]), BigInt([17540818244247646810, 0]), BigInt([12701856837075808507, 0])))
+  expected=QuadExt(CubeExt(BigInt([10932735037359277750, 0]), BigInt([11478039202849744766, 0]), BigInt([6959705181480438968, 0])), CubeExt(BigInt([4340710206602218645, 0]), BigInt([12049283631446578958, 0]), BigInt([8704018731565249716, 0])))
+TAMPERED (acc): verify=false
+test rsa2048_sound::sound_measure::rsa_sound_measure ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 829 filtered out; finished in 2.53s
+
+	Command being timed: "/tmp/target-L1/release/deps/deep_ali-162688ca7cbe6371 rsa2048_sound::sound_measure::rsa_sound_measure --ignored --exact --nocapture"
+	User time (seconds): 16.15
+	System time (seconds): 0.55
+	Percent of CPU this job got: 659%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:02.53
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 442336
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 211542
+	Voluntary context switches: 19512
+	Involuntary context switches: 103
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+[sound-all] rsa L1 (SHA3-256): proof=5.806MiB prove=1.19s honest=true tamper_rejected=true peakRSS=432MiB
+
+=== [sound-all] ed25519 L1 : r=55 mask_deg=128 ===
+
+running 1 test
+ED25519 sound AIR: width=40777, height=256, blowup=16, r=55, deg_bound=1024, constraints=68886
+HONEST: verify=true proof=21.539 MiB prove=14.0s verify=0.49s
+[FAIL][stir-ext][STIR OOD FOLD] ell=4
+  fold_at_ood=QuadExt(CubeExt(BigInt([17121719749818147850, 0]), BigInt([7228391131322730771, 0]), BigInt([71977545868323898, 0])), CubeExt(BigInt([10755776131939083689, 0]), BigInt([14279673867872003859, 0]), BigInt([2941571231608193628, 0])))
+  expected=QuadExt(CubeExt(BigInt([2859666253434940905, 0]), BigInt([15418205143533827161, 0]), BigInt([319994327622737144, 0])), CubeExt(BigInt([8791344115679144852, 0]), BigInt([6975641478954037869, 0]), BigInt([8584708906340340002, 0])))
+[FAIL][stir-ext][STIR OOD FOLD] ell=4
+  fold_at_ood=QuadExt(CubeExt(BigInt([17121719749818147850, 0]), BigInt([7228391131322730771, 0]), BigInt([71977545868323898, 0])), CubeExt(BigInt([10755776131939083689, 0]), BigInt([14279673867872003859, 0]), BigInt([2941571231608193628, 0])))
+  expected=QuadExt(CubeExt(BigInt([2859666253434940905, 0]), BigInt([15418205143533827161, 0]), BigInt([319994327622737144, 0])), CubeExt(BigInt([8791344115679144852, 0]), BigInt([6975641478954037869, 0]), BigInt([8584708906340340002, 0])))
+TAMPERED (R x-limb): verify=false
+test ed25519_verify_air::tests::ed25519_sound_measure ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 829 filtered out; finished in 30.64s
+
+	Command being timed: "/tmp/target-L1/release/deps/deep_ali-162688ca7cbe6371 ed25519_verify_air::tests::ed25519_sound_measure --ignored --exact --nocapture"
+	User time (seconds): 165.49
+	System time (seconds): 5.25
+	Percent of CPU this job got: 554%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:30.80
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3498940
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 3564700
+	Voluntary context switches: 62878
+	Involuntary context switches: 1195
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+[sound-all] ed25519 L1 (SHA3-256): proof=21.539MiB prove=14.0s honest=true tamper_rejected=true peakRSS=3417MiB
+
+=== [sound-all] ecdsa L1 : r=55 mask_deg=128 ===
+
+running 1 test
+ECDSA-P256 sound AIR [L1]: k=256 width=196195 height=512 blowup=16 r=55 deg_bound=2048 constraints=202058
+test ecdsa_p256_sound::tests::ecdsa_sound_measure has been running for over 60 seconds
+HONEST: verify=true proof=92.177 MiB prove=140.2s verify=2.11s
+[FAIL][stir-ext][STIR OOD FOLD] ell=5
+  fold_at_ood=QuadExt(CubeExt(BigInt([5390743834889616053, 0]), BigInt([16370945249982911180, 0]), BigInt([10144444792193393285, 0])), CubeExt(BigInt([17167981755095968063, 0]), BigInt([9588622103281399828, 0]), BigInt([12561642552472282238, 0])))
+  expected=QuadExt(CubeExt(BigInt([195157047814992756, 0]), BigInt([1294994073519413739, 0]), BigInt([12728866494214508610, 0])), CubeExt(BigInt([14169826641498393040, 0]), BigInt([14148515148452947086, 0]), BigInt([14646389985758056997, 0])))
+TAMPERED (r_a_proj.x): verify=false
+test ecdsa_p256_sound::tests::ecdsa_sound_measure ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 829 filtered out; finished in 284.82s
+
+	Command being timed: "/tmp/target-L1/release/deps/deep_ali-162688ca7cbe6371 ecdsa_p256_sound::tests::ecdsa_sound_measure --ignored --exact --nocapture"
+	User time (seconds): 1458.65
+	System time (seconds): 16.94
+	Percent of CPU this job got: 516%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 4:45.87
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 32651280
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 15159069
+	Voluntary context switches: 357171
+	Involuntary context switches: 6843
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+[sound-all] ecdsa L1 (SHA3-256): proof=92.177MiB prove=140.2s honest=true tamper_rejected=true peakRSS=31886MiB
+
+=== [sound-all] mldsa L1 : r=55 mask_deg=128 ===
+
+running 1 test
+ML-DSA COMPOSITE (COEFF chain + TRANSCRIPT, 4 sub-AIRs, 2 bindings): proof=9.711 MiB prove=12.72s verify=0.195s; HONEST verify=true
+ML-DSA COMPOSITE: tampered r1 binding → verify=false
+test ml_dsa_composite_sound::tests::ml_dsa_composite_joint ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 829 filtered out; finished in 26.03s
+
+	Command being timed: "/tmp/target-L1/release/deps/deep_ali-162688ca7cbe6371 ml_dsa_composite_sound::tests::ml_dsa_composite_joint --ignored --exact --nocapture"
+	User time (seconds): 26.27
+	System time (seconds): 0.13
+	Percent of CPU this job got: 101%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:26.04
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 573028
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 149726
+	Voluntary context switches: 3472
+	Involuntary context switches: 264
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+[sound-all] mldsa L1 (SHA3-256): proof=9.711MiB prove=12.72s honest=true tamper_rejected=true peakRSS=560MiB
+[sound-all] building L3 test binary (features: sha3-384,mldsa-44,parallel, target: /tmp/target-L3)...
+[sound-all] L3 binary (sha3-384): /tmp/target-L3/release/deps/deep_ali-2d135cd6275238a8
+
+=== [sound-all] rsa L3 : r=81 mask_deg=192 ===
+
+running 1 test
+RSA-2048 sound AIR [L3]: width=11041 n_trace=32 blowup=64 r=81 deg_bound=512 cons=11280
+HONEST: verify=true proof=8.697 MiB prove=1.30s verify=0.178s
+[FAIL][stir-ext][STIR OOD FOLD] ell=4
+  fold_at_ood=QuadExt(CubeExt(BigInt([13203557533922892199, 0]), BigInt([10006761100872957413, 0]), BigInt([18336630864569531605, 0])), CubeExt(BigInt([2996357900795845753, 0]), BigInt([11915268074391359241, 0]), BigInt([5958802900219519185, 0])))
+  expected=QuadExt(CubeExt(BigInt([8218890756764904036, 0]), BigInt([2941933239566666211, 0]), BigInt([17612322121539387960, 0])), CubeExt(BigInt([11304975831437237119, 0]), BigInt([9683190710476620933, 0]), BigInt([14734101466238998904, 0])))
+TAMPERED (acc): verify=false
+test rsa2048_sound::sound_measure::rsa_sound_measure ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 829 filtered out; finished in 2.79s
+
+	Command being timed: "/tmp/target-L3/release/deps/deep_ali-2d135cd6275238a8 rsa2048_sound::sound_measure::rsa_sound_measure --ignored --exact --nocapture"
+	User time (seconds): 16.94
+	System time (seconds): 0.43
+	Percent of CPU this job got: 622%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:02.79
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 466644
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 217419
+	Voluntary context switches: 20167
+	Involuntary context switches: 678
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+[sound-all] rsa L3 (SHA3-384): proof=8.697MiB prove=1.30s honest=true tamper_rejected=true peakRSS=456MiB
+
+=== [sound-all] ed25519 L3 : r=81 mask_deg=192 ===
+
+running 1 test
+ED25519 sound AIR: width=40777, height=256, blowup=16, r=81, deg_bound=1024, constraints=68886
+HONEST: verify=true proof=30.373 MiB prove=14.9s verify=0.67s
+[FAIL][stir-ext][STIR OOD FOLD] ell=4
+  fold_at_ood=QuadExt(CubeExt(BigInt([14570692605731353296, 0]), BigInt([18254225133824991180, 0]), BigInt([11952485691231810645, 0])), CubeExt(BigInt([14610456514159921334, 0]), BigInt([6784673300044310724, 0]), BigInt([465609946365523800, 0])))
+  expected=QuadExt(CubeExt(BigInt([13412971449643692127, 0]), BigInt([12566313479362731774, 0]), BigInt([16034917592710297152, 0])), CubeExt(BigInt([17763979168894391018, 0]), BigInt([8423896799437216228, 0]), BigInt([1754322007592651409, 0])))
+[FAIL][stir-ext][STIR OOD FOLD] ell=4
+  fold_at_ood=QuadExt(CubeExt(BigInt([14570692605731353296, 0]), BigInt([18254225133824991180, 0]), BigInt([11952485691231810645, 0])), CubeExt(BigInt([14610456514159921334, 0]), BigInt([6784673300044310724, 0]), BigInt([465609946365523800, 0])))
+  expected=QuadExt(CubeExt(BigInt([13412971449643692127, 0]), BigInt([12566313479362731774, 0]), BigInt([16034917592710297152, 0])), CubeExt(BigInt([17763979168894391018, 0]), BigInt([8423896799437216228, 0]), BigInt([1754322007592651409, 0])))
+TAMPERED (R x-limb): verify=false
+test ed25519_verify_air::tests::ed25519_sound_measure ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 829 filtered out; finished in 30.74s
+
+	Command being timed: "/tmp/target-L3/release/deps/deep_ali-2d135cd6275238a8 ed25519_verify_air::tests::ed25519_sound_measure --ignored --exact --nocapture"
+	User time (seconds): 165.55
+	System time (seconds): 4.45
+	Percent of CPU this job got: 549%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:30.91
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3546524
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 3171860
+	Voluntary context switches: 64110
+	Involuntary context switches: 873
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+[sound-all] ed25519 L3 (SHA3-384): proof=30.373MiB prove=14.9s honest=true tamper_rejected=true peakRSS=3463MiB
+[sound-all] (ecdsa L3: honest-only — TAMPER_L1_ONLY set; soundness verified at L1)
+
+=== [sound-all] ecdsa L3 : r=81 mask_deg=192 ===
+
+running 1 test
+ECDSA-P256 sound AIR [L3]: k=256 width=196195 height=512 blowup=16 r=81 deg_bound=2048 constraints=202058
+test ecdsa_p256_sound::tests::ecdsa_sound_measure has been running for over 60 seconds
+HONEST: verify=true proof=132.030 MiB prove=143.4s verify=2.93s
+[FAIL][stir-ext][STIR OOD FOLD] ell=5
+  fold_at_ood=QuadExt(CubeExt(BigInt([1843860817774534612, 0]), BigInt([17940928178964661154, 0]), BigInt([3156311970004715937, 0])), CubeExt(BigInt([1590304867613243420, 0]), BigInt([14368389046633845899, 0]), BigInt([14787737897163967890, 0])))
+  expected=QuadExt(CubeExt(BigInt([8971633750277009582, 0]), BigInt([14042346224960584372, 0]), BigInt([6452624465252159145, 0])), CubeExt(BigInt([4850182822187388561, 0]), BigInt([1905930234227440162, 0]), BigInt([1434465606248566514, 0])))
+TAMPERED (r_a_proj.x): verify=false
+test ecdsa_p256_sound::tests::ecdsa_sound_measure ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 829 filtered out; finished in 294.00s
+
+	Command being timed: "/tmp/target-L3/release/deps/deep_ali-2d135cd6275238a8 ecdsa_p256_sound::tests::ecdsa_sound_measure --ignored --exact --nocapture"
+	User time (seconds): 1468.37
+	System time (seconds): 14.88
+	Percent of CPU this job got: 502%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 4:55.28
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 32845404
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 13007268
+	Voluntary context switches: 315824
+	Involuntary context switches: 6752
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+[sound-all] ecdsa L3 (SHA3-384): proof=132.030MiB prove=143.4s honest=true tamper_rejected=true peakRSS=32076MiB
+
+=== [sound-all] mldsa L3 : r=81 mask_deg=192 ===
+
+running 1 test
+ML-DSA COMPOSITE (COEFF chain + TRANSCRIPT, 4 sub-AIRs, 2 bindings): proof=16.029 MiB prove=13.15s verify=0.286s; HONEST verify=true
+ML-DSA COMPOSITE: tampered r1 binding → verify=false
+test ml_dsa_composite_sound::tests::ml_dsa_composite_joint ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 829 filtered out; finished in 27.13s
+
+	Command being timed: "/tmp/target-L3/release/deps/deep_ali-2d135cd6275238a8 ml_dsa_composite_sound::tests::ml_dsa_composite_joint --ignored --exact --nocapture"
+	User time (seconds): 27.32
+	System time (seconds): 0.23
+	Percent of CPU this job got: 101%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:27.16
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 611236
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 159622
+	Voluntary context switches: 3640
+	Involuntary context switches: 469
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+[sound-all] mldsa L3 (SHA3-384): proof=16.029MiB prove=13.15s honest=true tamper_rejected=true peakRSS=597MiB
+[sound-all] building L5 test binary (features: sha3-512,mldsa-44,parallel, target: /tmp/target-L5)...
+[sound-all] L5 binary (sha3-512): /tmp/target-L5/release/deps/deep_ali-1ebee4add79a1e2d
+
+=== [sound-all] rsa L5 : r=108 mask_deg=256 ===
+
+running 1 test
+RSA-2048 sound AIR [L5]: width=11041 n_trace=32 blowup=128 r=108 deg_bound=1024 cons=11280
+HONEST: verify=true proof=12.306 MiB prove=3.22s verify=0.325s
+[FAIL][stir-ext][STIR OOD FOLD] ell=4
+  fold_at_ood=QuadExt(QuadExt(QuadExt(BigInt([2688936188954579798, 0]), BigInt([13705392755231727317, 0])), QuadExt(BigInt([14301682806864743994, 0]), BigInt([16624440889573923939, 0]))), QuadExt(QuadExt(BigInt([5913334518587625061, 0]), BigInt([4289743838565532310, 0])), QuadExt(BigInt([2494540131856439127, 0]), BigInt([8214705723408971387, 0]))))
+  expected=QuadExt(QuadExt(QuadExt(BigInt([14141808135401170992, 0]), BigInt([8436544430324285331, 0])), QuadExt(BigInt([16872818692193012236, 0]), BigInt([485489358598698849, 0]))), QuadExt(QuadExt(BigInt([1512983153893338454, 0]), BigInt([13039827613601327489, 0])), QuadExt(BigInt([10175315667252878537, 0]), BigInt([13612629331508187466, 0]))))
+TAMPERED (acc): verify=false
+test rsa2048_sound::sound_measure::rsa_sound_measure ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 829 filtered out; finished in 6.81s
+
+	Command being timed: "/tmp/target-L5/release/deps/deep_ali-1ebee4add79a1e2d rsa2048_sound::sound_measure::rsa_sound_measure --ignored --exact --nocapture"
+	User time (seconds): 41.58
+	System time (seconds): 0.50
+	Percent of CPU this job got: 615%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:06.83
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 853300
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 395025
+	Voluntary context switches: 19488
+	Involuntary context switches: 592
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+[sound-all] rsa L5 (SHA3-512): proof=12.306MiB prove=3.22s honest=true tamper_rejected=true peakRSS=833MiB
+
+=== [sound-all] ed25519 L5 : r=108 mask_deg=256 ===
+
+running 1 test
+ED25519 sound AIR: width=40777, height=256, blowup=16, r=108, deg_bound=1024, constraints=68886
+HONEST: verify=true proof=41.092 MiB prove=23.1s verify=1.21s
+[FAIL][stir-ext][STIR OOD FOLD] ell=4
+  fold_at_ood=QuadExt(QuadExt(QuadExt(BigInt([3498162005037240862, 0]), BigInt([4474955478574445073, 0])), QuadExt(BigInt([9454218315526706707, 0]), BigInt([2810278331139914836, 0]))), QuadExt(QuadExt(BigInt([11881510490854711237, 0]), BigInt([6849939132735279304, 0])), QuadExt(BigInt([15941013836857294575, 0]), BigInt([5027800298722740931, 0]))))
+  expected=QuadExt(QuadExt(QuadExt(BigInt([7445867080149796649, 0]), BigInt([8791131659061364438, 0])), QuadExt(BigInt([7647582450475509040, 0]), BigInt([5858262938803506998, 0]))), QuadExt(QuadExt(BigInt([3844547949133844859, 0]), BigInt([8381410668869568306, 0])), QuadExt(BigInt([8472696013262057785, 0]), BigInt([10685568710674388957, 0]))))
+[FAIL][stir-ext][STIR OOD FOLD] ell=4
+  fold_at_ood=QuadExt(QuadExt(QuadExt(BigInt([3498162005037240862, 0]), BigInt([4474955478574445073, 0])), QuadExt(BigInt([9454218315526706707, 0]), BigInt([2810278331139914836, 0]))), QuadExt(QuadExt(BigInt([11881510490854711237, 0]), BigInt([6849939132735279304, 0])), QuadExt(BigInt([15941013836857294575, 0]), BigInt([5027800298722740931, 0]))))
+  expected=QuadExt(QuadExt(QuadExt(BigInt([7445867080149796649, 0]), BigInt([8791131659061364438, 0])), QuadExt(BigInt([7647582450475509040, 0]), BigInt([5858262938803506998, 0]))), QuadExt(QuadExt(BigInt([3844547949133844859, 0]), BigInt([8381410668869568306, 0])), QuadExt(BigInt([8472696013262057785, 0]), BigInt([10685568710674388957, 0]))))
+TAMPERED (R x-limb): verify=false
+test ed25519_verify_air::tests::ed25519_sound_measure ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 829 filtered out; finished in 48.44s
+
+	Command being timed: "/tmp/target-L5/release/deps/deep_ali-1ebee4add79a1e2d ed25519_verify_air::tests::ed25519_sound_measure --ignored --exact --nocapture"
+	User time (seconds): 218.02
+	System time (seconds): 5.15
+	Percent of CPU this job got: 459%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:48.60
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3626200
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 3567791
+	Voluntary context switches: 62633
+	Involuntary context switches: 742
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+[sound-all] ed25519 L5 (SHA3-512): proof=41.092MiB prove=23.1s honest=true tamper_rejected=true peakRSS=3541MiB
+[sound-all] (ecdsa L5: honest-only — TAMPER_L1_ONLY set; soundness verified at L1)
+
+=== [sound-all] ecdsa L5 : r=108 mask_deg=256 ===
+
+running 1 test
+ECDSA-P256 sound AIR [L5]: k=256 width=196195 height=512 blowup=16 r=108 deg_bound=2048 constraints=202058
+test ecdsa_p256_sound::tests::ecdsa_sound_measure has been running for over 60 seconds
+HONEST: verify=true proof=176.785 MiB prove=170.5s verify=5.26s
+[FAIL][stir-ext][STIR OOD FOLD] ell=5
+  fold_at_ood=QuadExt(QuadExt(QuadExt(BigInt([8286194611498371811, 0]), BigInt([3940955900919336230, 0])), QuadExt(BigInt([16173570889342784866, 0]), BigInt([17780726261776463175, 0]))), QuadExt(QuadExt(BigInt([5666525681696456671, 0]), BigInt([26102544457973215, 0])), QuadExt(BigInt([9574252017547934281, 0]), BigInt([10926404121182583799, 0]))))
+  expected=QuadExt(QuadExt(QuadExt(BigInt([2135533007814334202, 0]), BigInt([6538325637027498750, 0])), QuadExt(BigInt([3093577254251150730, 0]), BigInt([1697676509450733412, 0]))), QuadExt(QuadExt(BigInt([10680013145198019259, 0]), BigInt([13379761869299727077, 0])), QuadExt(BigInt([247014428424814087, 0]), BigInt([2756921957076656858, 0]))))
+TAMPERED (r_a_proj.x): verify=false
+test ecdsa_p256_sound::tests::ecdsa_sound_measure ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 829 filtered out; finished in 348.67s
+
+	Command being timed: "/tmp/target-L5/release/deps/deep_ali-1ebee4add79a1e2d ecdsa_p256_sound::tests::ecdsa_sound_measure --ignored --exact --nocapture"
+	User time (seconds): 1790.63
+	System time (seconds): 14.09
+	Percent of CPU this job got: 515%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:49.80
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 33082092
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 12747886
+	Voluntary context switches: 306819
+	Involuntary context switches: 6489
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+[sound-all] ecdsa L5 (SHA3-512): proof=176.785MiB prove=170.5s honest=true tamper_rejected=true peakRSS=32307MiB
+
+=== [sound-all] mldsa L5 : r=108 mask_deg=256 ===
+
+running 1 test
+ML-DSA COMPOSITE (COEFF chain + TRANSCRIPT, 4 sub-AIRs, 2 bindings): proof=24.426 MiB prove=30.54s verify=0.523s; HONEST verify=true
+test ml_dsa_composite_sound::tests::ml_dsa_composite_joint has been running for over 60 seconds
+ML-DSA COMPOSITE: tampered r1 binding → verify=false
+test ml_dsa_composite_sound::tests::ml_dsa_composite_joint ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 829 filtered out; finished in 62.66s
+
+	Command being timed: "/tmp/target-L5/release/deps/deep_ali-1ebee4add79a1e2d ml_dsa_composite_sound::tests::ml_dsa_composite_joint --ignored --exact --nocapture"
+	User time (seconds): 62.95
+	System time (seconds): 0.30
+	Percent of CPU this job got: 100%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:02.67
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1092000
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 285134
+	Voluntary context switches: 4645
+	Involuntary context switches: 521
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+[sound-all] mldsa L5 (SHA3-512): proof=24.426MiB prove=30.54s honest=true tamper_rejected=true peakRSS=1066MiB
+
+[sound-all] done; results/sound-all.csv:
+air      level  ext_field  hash      r    n_trace  blowup  prove_ms  verify_ms  proof_kib  peak_rss_mib  run_idx  ldt
+rsa      L1     Fp6        SHA3-256  55   0        0       1190      126        5893       432           1        stir
+ed25519  L1     Fp6        SHA3-256  55   0        0       13400     500        22023      3416          1        stir
+mldsa    L1     Fp6        SHA3-256  55   0        0       12750     200        9795       559           1        stir
+rsa      L1     Fp6        SHA3-256  55   0        0       1180      126        5893       431           1        stir
+ed25519  L1     Fp6        SHA3-256  55   0        0       13600     500        22023      3419          1        stir
+ecdsa    L1     Fp6        SHA3-256  55   0        0       125800    2110       94302      31867         1        stir
+mldsa    L1     Fp6        SHA3-256  55   0        0       12670     200        9795       559           1        stir
+rsa      L3     Fp6        SHA3-384  81   0        0       1290      179        8766       455           1        stir
+ed25519  L3     Fp6        SHA3-384  81   0        0       14500     670        30998      3463          1        stir
+ecdsa    L3     Fp6        SHA3-384  81   0        0       125300    2930       134975     32001         1        stir
+mldsa    L3     Fp6        SHA3-384  81   0        0       13010     300        15933      597           1        stir
+rsa      L5     Fp6        SHA3-512  108  0        0       3210      329        12389      833           1        stir
+ed25519  L5     Fp6        SHA3-512  108  0        0       22200     1210       41865      3544          1        stir
+ecdsa    L5     Fp6        SHA3-512  108  0        0       138000    5260       180602     32286         1        stir
+mldsa    L5     Fp6        SHA3-512  108  0        0       30420     543        24080      1066          1        stir
+rsa      L1     Fp6        SHA3-256  55   0        0       1190      126        5945       432           1        stir
+ed25519  L1     Fp6        SHA3-256  55   0        0       14000     490        22056      3417          1        stir
+ecdsa    L1     Fp6        SHA3-256  55   0        0       140200    2110       94389      31886         1        stir
+mldsa    L1     Fp6        SHA3-256  55   0        0       12720     195        9944       560           1        stir
+rsa      L3     Fp6        SHA3-384  81   0        0       1300      178        8906       456           1        stir
+ed25519  L3     Fp6        SHA3-384  81   0        0       14900     670        31102      3463          1        stir
+ecdsa    L3     Fp6        SHA3-384  81   0        0       143400    2930       135199     32076         1        stir
+mldsa    L3     Fp6        SHA3-384  81   0        0       13150     286        16414      597           1        stir
+rsa      L5     Fp6        SHA3-512  108  0        0       3220      325        12601      833           1        stir
+ed25519  L5     Fp6        SHA3-512  108  0        0       23100     1210       42078      3541          1        stir
+ecdsa    L5     Fp6        SHA3-512  108  0        0       170500    5260       181028     32307         1        stir
+mldsa    L5     Fp6        SHA3-512  108  0        0       30540     523        25012      1066          1        stir

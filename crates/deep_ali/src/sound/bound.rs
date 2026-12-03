@@ -276,9 +276,11 @@ fn gamma_challenge(h3: &[u8; 32]) -> Ext {
     loop { let c = x.ext(); if c != ez() { break c; } }
 }
 
-/// Fold arity 2^FOLD_LOG per layer. Part of the protocol: prover and verifier use this constant,
-/// and nothing outside the code (no environment variable, no proof field) can change it.
-const FOLD_LOG: usize = 1;
+/// Fold arity 2^FOLD_LOG per layer (FOLD_LOG = 2 -> arity k = 4, the deployed
+/// higher-arity port of Chapter 5). Part of the protocol: prover and verifier use
+/// this constant, and nothing outside the code (no environment variable, no proof
+/// field) can change it; it is fixed in the public parameters and bound via pi_hash.
+const FOLD_LOG: usize = 2;
 
 /// Fold arities whose product is exactly `deg_bound`, so the final layer must be constant and the test
 /// enforces degree < deg_bound. Arity 2^FOLD_LOG per layer; the last layer takes the remainder.
