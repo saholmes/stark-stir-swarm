@@ -3,7 +3,10 @@
 # raw log (results commit 802f246): scripts/aws-bench/results/sweep-rate-1over4.log
 # command: bench-sound-all.sh with SOUND_INV_RATE=4, host AWS Graviton4 r8g.4xlarge (16 vCPU, 128 GiB),
 #          RUSTFLAGS="-C target-cpu=native", RUST_MIN_STACK=8589934592, thin-LTO release build
-# feature pairing: L1 = mldsa-44 / sha3-256 / Fp6; L3 = mldsa-65 / sha3-384 / Fp6; L5 = mldsa-87 / sha3-512 / Fp8
+# build features: the sweep driver (bench-sound-all.sh) fixes mldsa-44 at every level; only the
+#   STARK level varies -- L1 = sha3-256/Fp6, L3 = sha3-384/Fp6, L5 = sha3-512/Fp8. The ML-DSA
+#   composite is therefore ML-DSA-44 at all three STARK proof-system levels (NOT 44/65/87); the
+#   mldsa feature is irrelevant to the RSA/Ed25519/ECDSA rows.
 # r and mask_deg are DERIVED from the rate: r = num_queries_for_blowup(4) = 144/212/283;
 #          mask_deg = 2r + 2*EXT_DEGREE + 1 = 301/437/583 (hiding floor).
 # rho0 = deg_bound / abs_H0 (abs_H0 = T * blowup).  Geometry columns are blank for the ML-DSA composite
