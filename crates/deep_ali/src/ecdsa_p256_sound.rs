@@ -795,11 +795,19 @@ mod tests {
             std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d)
         };
         let k = env_usize("ECDSA_K", 256);
-        let queries = env_usize("ECDSA_QUERIES", 55);
-        let mask_deg = env_usize("ECDSA_MASK_DEG", 128);
-        let level = match queries {
-            55 => "L1", 81 => "L3", 108 => "L5", _ => "custom",
+        // r and mask_deg are DERIVED from the masked LDT code rate ρ0 = deg_bound/|H0|
+        // (= 1/4 at check_shape), not the ESORICS/basic-AIR 1/32 constant: masking
+        // inflates deg_bound above the trace length, so r must track the coarser rate
+        // (L1/L3/L5 → 144/212/283). Env may only raise r / mask_deg above the floors.
+        let q_override = std::env::var("ECDSA_QUERIES").ok().and_then(|v| v.parse::<usize>().ok());
+        let m_override = std::env::var("ECDSA_MASK_DEG").ok().and_then(|v| v.parse::<usize>().ok());
+        let r_floor = crate::stark_level::num_queries_for_blowup(4);
+        let queries = q_override.map_or(r_floor, |q| q.max(r_floor));
+        let mask_deg = {
+            let floor = 2 * queries + 2 * crate::permutation_argument::EXT_DEGREE + 1;
+            m_override.map_or(floor, |m| m.max(floor))
         };
+        let level = match crate::stark_level::NIST_LEVEL { 1 => "L1", 3 => "L3", 5 => "L5", _ => "custom" };
         run_sound_params(k, queries, mask_deg, level);
     }
 }

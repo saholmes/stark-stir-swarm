@@ -170,10 +170,27 @@ mod sound_measure {
     #[test]
     #[ignore]
     fn rsa_sound_measure() {
-        let envu = |k: &str, d: usize| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
-        let queries = envu("SOUND_QUERIES", 55);
-        let mask_deg = envu("SOUND_MASK_DEG", 128);
-        let level = match queries { 55 => "L1", 81 => "L3", 108 => "L5", _ => "custom" };
+        // Query count and hiding-mask degree are DERIVED from the low-degree-test
+        // code rate ρ0 = deg_bound/|H0| (= 1/4 at check_shape's shape bound), NOT
+        // inherited as the ESORICS/basic-AIR constant (which held at ρ0 = 1/32, where
+        // d0+1 = T): masking inflates deg_bound far above the trace length, so the
+        // tested rate is coarser and r must track it or the Johnson query term
+        // (√ρ0+η0)^r falls short of the NIST target. Env SOUND_QUERIES / SOUND_MASK_DEG
+        // may only RAISE these above the rate-safe floors, never lower them.
+        let q_override = std::env::var("SOUND_QUERIES").ok().and_then(|v| v.parse::<usize>().ok());
+        let m_override = std::env::var("SOUND_MASK_DEG").ok().and_then(|v| v.parse::<usize>().ok());
+        // Target inverse code rate 1/ρ0 (default 32 = analysed rate 1/32, r=55/81/108,
+        // the thesis headline matching Theorem 5.3's ρ0=2^-R, R=5; set SOUND_INV_RATE=4
+        // for the deployment-efficient 1/4 variant, r=144/212/283). r and the domain
+        // both derive from it so they always stay consistent.
+        let inv_rate = std::env::var("SOUND_INV_RATE").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(32);
+        let r_floor = crate::stark_level::num_queries_for_blowup(inv_rate); // Johnson floor at ρ0 = 1/inv_rate
+        let queries = q_override.map_or(r_floor, |q| q.max(r_floor));
+        let mask_deg = {
+            let floor = 2 * queries + 2 * crate::permutation_argument::EXT_DEGREE + 1;
+            m_override.map_or(floor, |m| m.max(floor))
+        };
+        let level = match crate::stark_level::NIST_LEVEL { 1 => "L1", 3 => "L3", 5 => "L5", _ => "custom" };
 
         let mut rng = rand::rngs::StdRng::seed_from_u64(0x12_3456_789A);
         let n = (gen_biguint(&mut rng, 2046) << 1) | BigUint::from(1u8);
@@ -199,7 +216,7 @@ mod sound_measure {
         }
         let deg_bound = (2 * (n_trace + mask_deg)).next_power_of_two();
         let mut blowup = 16usize;
-        while 4 * deg_bound > n_trace * blowup {
+        while inv_rate * deg_bound > n_trace * blowup {
             blowup *= 2;
         }
         let air = BoundAir {

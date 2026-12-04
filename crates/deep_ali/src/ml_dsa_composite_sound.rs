@@ -37,9 +37,23 @@ mod tests {
     #[test]
     #[ignore]
     fn ml_dsa_composite_joint() {
-        let envu = |k: &str, d: usize| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
-        let q = envu("SOUND_QUERIES", 55);
-        let md = envu("SOUND_MASK_DEG", 128);
+        // r and mask_deg are DERIVED from the masked LDT code rate ρ0 = deg_bound/|H0|
+        // (= 1/4 at check_shape), not the ESORICS/basic-AIR 1/32 constant: masking
+        // inflates deg_bound above the trace length, so r must track the coarser rate
+        // (L1/L3/L5 → 144/212/283). Applied to every sub-AIR of the composite. Env may
+        // only raise r / mask_deg above the rate-safe floors.
+        let q_override = std::env::var("SOUND_QUERIES").ok().and_then(|v| v.parse::<usize>().ok());
+        let m_override = std::env::var("SOUND_MASK_DEG").ok().and_then(|v| v.parse::<usize>().ok());
+        // Target inverse rate 1/ρ0 (default 32 = analysed 1/32 headline, r=55/81/108;
+        // SOUND_INV_RATE=4 → deployment 1/4, r=144/212/283). Applied to every sub-AIR
+        // of the composite via the mk closure.
+        let inv_rate = std::env::var("SOUND_INV_RATE").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(32);
+        let r_floor = crate::stark_level::num_queries_for_blowup(inv_rate);
+        let q = q_override.map_or(r_floor, |x| x.max(r_floor));
+        let md = {
+            let floor = 2 * q + 2 * crate::permutation_argument::EXT_DEGREE + 1;
+            m_override.map_or(floor, |m| m.max(floor))
+        };
         let to_u32 = |f: F| -> u32 { f.into_bigint().0[0] as u32 };
         let active = (crate::ml_dsa::params::K * crate::ml_dsa::params::N).min(1024);
         let h_coeff = active.next_power_of_two(); // 1024
@@ -74,7 +88,7 @@ mod tests {
                   nxt: &'static [usize], queries: usize, mask_deg: usize| -> BoundAir<'static> {
             let deg_bound = (2 * (n + mask_deg)).next_power_of_two();
             let mut blowup = 8usize;
-            while 4 * deg_bound > n * blowup {
+            while inv_rate * deg_bound > n * blowup {
                 blowup *= 2;
             }
             BoundAir {
