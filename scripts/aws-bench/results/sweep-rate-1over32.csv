@@ -1,0 +1,24 @@
+# Deep-Ali sound re-measurement -- analysis (headline) rate rho0 = 1/32 (SOUND_INV_RATE=32)
+# source commit: 802f246 (stark-stir-swarm, crate deep_ali, module sound; folding arity k=4)
+# raw log (results commit 802f246): scripts/aws-bench/results/sweep-rate-1over32.log
+# command: bench-sound-all.sh with SOUND_INV_RATE=32, host AWS Graviton4 r8g.4xlarge (16 vCPU, 128 GiB),
+#          RUSTFLAGS="-C target-cpu=native", RUST_MIN_STACK=8589934592, thin-LTO release build
+# feature pairing: L1 = mldsa-44 / sha3-256 / Fp6; L3 = mldsa-65 / sha3-384 / Fp6; L5 = mldsa-87 / sha3-512 / Fp8
+# r = num_queries_for_blowup(32) = 55/81/109 (L5 = 109 is the implementation's conservative ceiling of the
+#          analysed 108; sound and >= the analysed count).  mask_deg = 128/192/256 (original ESORICS masks,
+#          each >= the hiding floor 2r+2*EXT_DEGREE+1).  rho0 = deg_bound / abs_H0 (abs_H0 = T * blowup).
+# Geometry columns blank for the ML-DSA composite (4 sub-AIRs + 2 binding-cell equalities).
+# peak_RSS not recorded in this run.  evidence: M = measured.  All rows: honest-accept + tamper-reject confirmed.
+# NOTE: ECDSA-P256 is NOT measured at 1/32 (its x8 evaluation domain needs ~256 GiB); the thesis reports it
+#          as PROJECTED (Table 5.4, dagger) -- size/verify from the r=55/81/108 run, prove as a 3.7x-8x range.
+#          It is therefore absent here (this file records measured rows only).
+air,nist_level,ext_field,hash,inv_rate,rho0,r,mask_deg,T,width,blowup,deg_bound,abs_H0,constraints,proof_MiB,prove_s,verify_s,peak_RSS_MiB,honest,tamper_rejected,evidence
+rsa2048,L1,Fp6,sha3-256,32,1/32,55,128,32,11041,512,512,16384,11280,5.943,8.99,0.127,,true,true,M
+rsa2048,L3,Fp6,sha3-384,32,1/32,81,192,32,11041,512,512,16384,11280,8.990,9.47,0.180,,true,true,M
+rsa2048,L5,Fp8,sha3-512,32,1/32,109,256,32,11041,1024,1024,32768,11280,13.430,24.76,0.336,,true,true,M
+ed25519,L1,Fp6,sha3-256,32,1/32,55,128,256,40777,128,1024,32768,68886,21.806,92.2,0.49,,true,true,M
+ed25519,L3,Fp6,sha3-384,32,1/32,81,192,256,40777,128,1024,32768,68886,30.946,97.9,0.67,,true,true,M
+ed25519,L5,Fp8,sha3-512,32,1/32,109,256,256,40777,128,1024,32768,68886,42.442,121.4,1.22,,true,true,M
+mldsa_composite,L1,Fp6,sha3-256,32,1/32,55,128,,,,,,,10.783,99.14,0.204,,true,true,M
+mldsa_composite,L3,Fp6,sha3-384,32,1/32,81,192,,,,,,,18.325,99.61,0.304,,true,true,M
+mldsa_composite,L5,Fp8,sha3-512,32,1/32,109,256,,,,,,,29.206,234.53,0.571,,true,true,M
